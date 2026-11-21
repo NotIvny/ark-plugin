@@ -466,7 +466,7 @@ const ArkInit = {
             attr[`${key}Plus`] = fn(a[key] - base[key])
           })
           lodash.forEach((isGs ? 'cpct,cdmg,recharge,dmg' : 'cpct,cdmg,recharge,dmg,effPct,effDef,heal,stance,elation').split(','), (key) => {
-            let fn = Format.pct
+            let fn = (n) => Format.pct(n >= 0 ? n : 0)
             let key2 = key
             if (key === 'dmg') {
               if (isGs) {
@@ -509,7 +509,7 @@ const ArkInit = {
         artisDetail.allAttr = allAttr
 
         let artisKeyTitle = Artifact.getArtisKeyTitle(game)
-        let data = profile.getData('name,abbr,cons,level,talent,dataSource,updateTime,imgs,costumeSplash')
+        let data = profile.getData('name,abbr,cons,level,talent,dataSource,updateTime,imgs,costumeSplash,ex')
         data.charWeapon = char.weaponType
         if (isSr) {
           let treeData = []

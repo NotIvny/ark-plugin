@@ -81,12 +81,14 @@
         {{/if}}
       </div>
     </div>
-    <div class="char-cons">
-      {{set cons = [1,2,3,4,5,6]}}
-      {{each cons idx}}
-      <div class="cons-item">
-        <div class="talent-icon {{idx * 1 > data.cons * 1 ? 'off' : '' }}">
-          <div class="talent-icon-img" style="background-image:url('{{_res_path}}{{imgs[`cons${idx}`]}}')"></div>
+    {{set hasEx = game === 'sr' && data.ex * 1 > 0 }}
+    <div class="char-cons{{hasEx ? ' has-ex' : ''}}">
+      {{set cons = [1,2,3,4,5,6] }}
+      {{set consList = cons.concat(hasEx ? [ 'ex' ] : [ ]) }}
+      {{each consList idx}}
+      <div class="cons-item{{idx === 'ex' ? ' ex-item' : ''}}">
+        <div class="talent-icon {{idx !== 'ex' && idx * 1 > data.cons * 1 ? 'off' : '' }}">
+          <div class="talent-icon-img" style="background-image:url('{{_res_path}}{{idx === 'ex' ? '/meta-sr/character/' + data.name + '/imgs/ex-1.webp' : imgs[`cons${idx}`]}}')"></div>
         </div>
       </div>
       {{/each}}
