@@ -42,7 +42,7 @@ let defWeapon = {
 const ArkInit = {
   init() {
     if (ArkCfg.get('profileChangeOCR') && ProfileDetail) {
-      ProfileChange.getProfile = (uid, charid, ds, game = 'gs') => {
+      ProfileChange.getProfile = (uid, charid, ds, game = 'gs', charElem = '') => {
         if (!charid) return false
         const isGs = game === 'gs'
 
@@ -52,7 +52,7 @@ const ArkInit = {
         let dc = ds.char || {}
         if (!source || !source.hasData) source = {}
 
-        let char = Character.get({ id: dc?.char || source.id || charid, elem: dc?.elem })
+        let char = Character.get({ id: dc?.char || source.id || charid, elem: charElem || dc?.elem })
         if (!char) return false
 
         let level = dc.level || source.level || 90
@@ -365,7 +365,13 @@ const ArkInit = {
           e.uid = ''
           e.msg = '#喵喵面板变换'
           e.uid = pc.uid || await getTargetUid(e)
-          profileChange = ProfileChange.getProfile(e.uid, pc.char, pc.change, pc.game)
+          // 主角换面板时保留命令中显式指定的元素
+          let changeElem = ''
+          if (Character.get(pc.char, pc.game)?.isTraveler) {
+            changeElem = Format.matchElem(String(changeMsg).replace(/^#+/, '').replace(/\d{9,10}/g, '').trim(), '')
+            if (changeElem) e._travelerElem = changeElem
+          }
+          profileChange = ProfileChange.getProfile(e.uid, pc.char, pc.change, pc.game, changeElem)
           if (profileChange && profileChange.char) {
             msg = `#${profileChange.char?.name}${pc.mode || '面板'}`
             e._profile = profileChange
@@ -409,6 +415,12 @@ const ArkInit = {
         let char = Character.get(name.trim(), e.game)
         if (!char) return false
 
+        // render 获取展柜面板后仍以命令指定的主角元素为准
+        if (char.isTraveler) {
+          let cmdElem = Format.matchElem(name.replace(/\d{9,10}/g, '').trim(), '')
+          if (cmdElem) e._travelerElem = cmdElem
+        }
+
         if (/星铁/.test(msg) || char.isSr) {
           e.game = 'sr'
           e.isSr = true
@@ -439,7 +451,7 @@ const ArkInit = {
         return true
       }
     }
-    if (ProfileDetail && CharRank) {
+    if (ProfileDetail) {
       ProfileDetail.render = async (e, char, mode = 'profile', params = {}) => {
         let selfUser = await MysApi.initUser(e)
       
@@ -453,6 +465,18 @@ const ArkInit = {
         if (!profile) return true
         profile.uid = e.uid
         char = profile.char || char
+        // 米游社展柜元素不能覆盖命令中显式指定的主角元素
+        let cmdElem = e._travelerElem
+        if (cmdElem && char?.isTraveler && char.elem !== cmdElem) {
+          let traveler = Character.get({ id: char.id, elem: cmdElem })
+          if (traveler) {
+            char = traveler
+            profile.char = traveler
+            profile.elem = cmdElem
+            profile.calcAttr()
+            profile.dmg = false
+          }
+        }
         let attr = {}
         let game = char.game
         let isGs = game === 'gs'
@@ -697,7 +721,8 @@ const ArkInit = {
         }
         return true
       }
-
+    }
+    if (CharRank) {
       CharRank.renderCharRankList = async function({ e, uids, char, mode, groupId }, game = 'gs') {
         let list = []
         let _dmg
