@@ -65,6 +65,13 @@ try {
       }
     ]
 
+    if (Version.isQsyhh) {
+      links.push({
+        src: './plugins/miao-plugin/resources/character/rank-profile-list-ark.css',
+        dest: `${backupBase}/resources/character/rank-profile-list.css`
+      })
+    }
+
     links.push({
       src: './plugins/miao-plugin/resources/character/rank-profile-list-ark.html',
       dest: `${backupBase}/resources/character/rank-profile-list.html`
