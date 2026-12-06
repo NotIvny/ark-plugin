@@ -119,33 +119,36 @@ let ProfileDetail = {
 
     profile.uid = e.uid
     char = profile.char || char
-    let a = profile.attr
-    let base = profile.base
     let attr = {}
     let game = char.game
     let isGs = game === "gs"
     let isSr = !isGs
 
-    lodash.forEach((isGs ? "hp,def,atk,mastery" : "hp,def,atk,speed").split(","), (key) => {
-      let fn = (n) => Format.comma(n, key === "hp" ? 0 : 1)
-      attr[key] = fn(a[key])
-      attr[`${key}Base`] = fn(base[key])
-      attr[`${key}Plus`] = fn(a[key] - base[key])
-    })
-    lodash.forEach((isGs ? "cpct,cdmg,recharge,dmg" : "cpct,cdmg,recharge,dmg,effPct,effDef,heal,stance").split(","), (key) => {
-      let fn = Format.pct
-      let key2 = key
-      if (key === "dmg") {
-        if (isGs) {
-          if (a.phy > a.dmg) {
-            key2 = "phy"
+    let attrFn = (a, base) => {
+      let attr = {}
+      lodash.forEach((isGs ? "hp,def,atk,mastery" : "hp,def,atk,speed").split(","), (key) => {
+        let fn = (n) => Format.comma(n, key === "hp" ? 0 : 1)
+        attr[key] = fn(a[key])
+        attr[`${key}Base`] = fn(base[key])
+        attr[`${key}Plus`] = fn(a[key] - base[key])
+      })
+      lodash.forEach((isGs ? "cpct,cdmg,recharge,dmg" : "cpct,cdmg,recharge,dmg,effPct,effDef,heal,stance,elation").split(","), (key) => {
+        let fn = (n) => Format.pct(n >= 0 ? n : 0)
+        let key2 = key
+        if (key === "dmg") {
+          if (isGs) {
+            if (a.phy > a.dmg) {
+              key2 = "phy"
+            }
           }
         }
-      }
-      attr[key] = fn(a[key2])
-      attr[`${key}Base`] = fn(base[key2])
-      attr[`${key}Plus`] = fn(a[key2] - base[key2])
-    })
+        attr[key] = fn(a[key2])
+        attr[`${key}Base`] = fn(base[key2])
+        attr[`${key}Plus`] = fn(a[key2] - base[key2])
+      })
+      return attr
+    }
+    attr = attrFn(profile.attr, profile.base)
 
     let weapon = Weapon.get(profile?.weapon?.name, game)
     let w = profile.weapon
@@ -174,7 +177,7 @@ let ProfileDetail = {
     artisDetail.allAttr = allAttr
 
     let artisKeyTitle = Artifact.getArtisKeyTitle(game)
-    let data = profile.getData("name,abbr,cons,level,talent,dataSource,updateTime,imgs,costumeSplash")
+    let data = profile.getData("name,abbr,cons,level,talent,dataSource,updateTime,imgs,costumeSplash,ex")
     data.charWeapon = char.weaponType
     if (isSr) {
       let treeData = []
@@ -217,6 +220,7 @@ let ProfileDetail = {
     }
     data.weapon = profile.getWeaponDetail()
     let background = await Common.getBackground("profile")
+    if (mode === "dmg") dmgCalc.dmgCfg.dmgAttr = attrFn(dmgCalc.dmgCfg.dmgAttr, profile.base)
 
     let renderData = {
       save_id: uid,

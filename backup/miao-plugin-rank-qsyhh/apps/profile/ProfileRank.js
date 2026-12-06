@@ -113,11 +113,15 @@ const CharRank = {
 
     const isMemosprite = e.isSr && char.weaponType === "记忆"
     const isJoy = e.isSr && char.weaponType === "欢愉"
+    const maxSNameLen = Math.max(0, ...list.map(item => (String(item.artisSet?.sName || '').match(/\p{Unified_Ideograph}/gu) || []).length))
+    let contWidth = isMemosprite ? 840 : isJoy ? 790 : e.isSr ? 770 : 690
+    let artisWidth = 130 + 10 * Math.max(0, maxSNameLen - 5)
     const data = {
       title: _dmg?.title,
       isMemosprite,
       isJoy,
-      style: `<style>body .container {width: ${isMemosprite ? 970 : isJoy ? 930 : e.isSr ? 900 : 820}px;}</style>`
+      style: `<style>body .container {width: ${contWidth + artisWidth}px;}</style>`,
+      artisWidth
     }
     const rankCfg = await ProfileRank.getGroupCfg(groupId, game)
     // 渲染图像
